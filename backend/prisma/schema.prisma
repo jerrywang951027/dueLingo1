@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String            @id @default(cuid())
+  email           String            @unique
+  displayName     String
+  supportLanguage String
+  startingLevel   Int               @default(1)
+  dailyGoalMinutes Int              @default(15)
+  chapterPreference String          @default("short")
+  learningGoal    String?
+  voiceCharacter  String            @default("sofia")
+  voiceSpeed      Float             @default(0.9)
+  crispVoice      Boolean           @default(true)
+  selectedVoiceURI String           @default("auto")
+  passwordHash    String?
+  onboardedAt     DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  tokens          OnboardingToken[]
+  attempts        Attempt[]
+  chapterProgress ChapterProgress[]
+  levelProgress   LevelProgress[]
+}
+
+model OnboardingToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Attempt {
+  id          String   @id @default(cuid())
+  userId      String
+  lessonId    String?
+  courseId    String?
+  levelId     String?
+  chapterId   String?
+  level       Int?
+  type        String
+  score       Int
+  passed      Boolean?
+  mode        String?
+  questionIds String
+  answers     String?
+  attemptNumber Int    @default(1)
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@index([lessonId])
+  @@index([courseId])
+  @@index([levelId])
+  @@index([chapterId])
+  @@index([level])
+}
+
+model ChapterProgress {
+  id               String    @id @default(cuid())
+  userId           String
+  courseId         String
+  levelId          String
+  chapterId        String
+  level            Int
+  chapter          Int
+  status           String    @default("not_started")
+  quizAttemptCount Int       @default(0)
+  bestQuizScore    Int?
+  lastQuizScore    Int?
+  startedAt        DateTime  @default(now())
+  completedAt      DateTime?
+  updatedAt        DateTime  @updatedAt
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chapterId])
+  @@index([userId, levelId])
+  @@index([courseId, levelId, chapterId])
+}
+
+model LevelProgress {
+  id               String    @id @default(cuid())
+  userId           String
+  courseId         String
+  levelId          String
+  level            Int
+  status           String    @default("locked")
+  examAttemptCount Int       @default(0)
+  bestExamScore    Int?
+  lastExamScore    Int?
+  unlockedAt       DateTime  @default(now())
+  completedAt      DateTime?
+  updatedAt        DateTime  @updatedAt
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, levelId])
+  @@index([courseId, levelId])
+}
